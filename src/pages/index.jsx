@@ -1,27 +1,39 @@
 import Head from 'next/head'
 import Navbar from '../components/Navbar'
 import Hero from '../components/Hero'
+import About from '../components/About'
+import Featured from '../components/Featured'
+import Projects from '../components/Projects'
+import Stack from '../components/Stack'
+import Languages from '../components/Languages'
+import Contact from '../components/Contact'
 import Footer from '../components/Footer'
 
 export default function Home() {
   return (
     <>
       <Head>
-        <title>Kaique Demetrio - Desenvolvedor Full Stack</title>
+        <title>Kaique Demetrio — Desenvolvedor Full Stack</title>
         <meta
           name="description"
-          content="Portfólio de Kaique Demetrio - Desenvolvedor Full Stack especializado em C#, JavaScript, Python, React, Node.js e muito mais."
+          content="Portfólio de Kaique Demetrio, desenvolvedor full stack: React, Next.js, Node.js, Java, C#, Python, mobile, IoT e IA."
         />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <link rel="alternate icon" href="/favicon.ico" />
+        <meta property="og:title" content="Kaique Demetrio — Desenvolvedor Full Stack" />
+        <meta property="og:description" content="Web, mobile, IoT & IA. Projetos, stack e contato." />
+        <meta property="og:image" content="/kaiquehoje.jpeg" />
       </Head>
-      <main className="min-h-screen">
-        <Navbar />
+      <Navbar />
+      <main>
         <Hero />
-        <Footer />
+        <About />
+        <Featured />
+        <Projects />
+        <Stack />
+        <Languages />
+        <Contact />
       </main>
+      <Footer />
     </>
   )
 }
-

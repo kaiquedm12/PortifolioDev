@@ -1,76 +1,85 @@
-import { motion } from 'framer-motion'
+import Image from 'next/image'
 import { useTheme } from '../context/ThemeContext'
-import { t } from '../context/translations'
+import { profile, marqueeTech } from '../data/content'
+import { CountUp, Marquee, Reveal, SectionLabel, Title } from './ui'
 
 const About = () => {
-  const { isDarkMode, language, mounted } = useTheme()
-
-  if (!mounted) return null
+  const { c } = useTheme()
+  const a = c.about
 
   return (
-    <section
-      className={`py-20 min-h-screen flex items-center transition-all duration-300 ${
-        isDarkMode
-          ? 'bg-gradient-to-b from-slate-900 via-black to-slate-900'
-          : 'bg-gradient-to-b from-slate-50 to-white'
-      }`}
-    >
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-12"
-        >
-          <h2 className={`text-4xl md:text-5xl font-bold mb-4 ${
-            isDarkMode ? 'text-white' : 'text-slate-900'
-          }`}>
-            {language === 'pt' ? 'Sobre' : 'About'} <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600">
-              {language === 'pt' ? 'Mim' : 'Me'}
-            </span>
-          </h2>
-          <div className={`w-24 h-1 bg-gradient-to-r from-indigo-600 to-purple-600 mx-auto rounded ${
-            isDarkMode ? '' : ''
-          }`}></div>
-        </motion.div>
-        <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className={`rounded-2xl p-8 md:p-12 shadow-xl border transition-all duration-300 ${
-            isDarkMode
-              ? 'bg-slate-800/40 border-blue-600/40 shadow-slate-900/50'
-              : 'bg-white/80 backdrop-blur-sm border-slate-200 shadow-slate-200/50'
-          }`}
-        >
-          <p className={`text-lg leading-relaxed mb-6 ${
-            isDarkMode ? 'text-slate-300' : 'text-slate-600'
-          }`}>
-            <strong className={isDarkMode ? 'text-blue-400' : 'text-indigo-600'}>
-              {t('sou', language)} Kaique Demetrio
-            </strong>
-            , {t('desenvolvedorFullStack', language)}{' '}
-            <strong className={isDarkMode ? 'text-slate-300' : 'text-slate-900'}>
-              {t('engenharia', language)}
-            </strong>
-          </p>
-          <p className={`text-lg leading-relaxed mb-6 ${
-            isDarkMode ? 'text-slate-300' : 'text-slate-600'
-          }`}>
-            {t('trajetoria', language)}{' '}
-            <strong className={isDarkMode ? 'text-blue-400' : 'text-indigo-600'}>
-              {t('tecnologias', language)}
-            </strong>
-            , sempre buscando aplicar as melhores práticas de desenvolvimento e
-            criar código limpo e escalável.
-          </p>
-        </motion.div>
+    <section id="about" className="pt-28 sm:pt-36">
+      <div className="container-x">
+        <Reveal>
+          <SectionLabel index={1}>{a.label}</SectionLabel>
+        </Reveal>
+
+        <div className="grid gap-14 lg:grid-cols-[1fr,380px]">
+          <div>
+            <Reveal>
+              <Title parts={a.title} className="max-w-3xl" />
+            </Reveal>
+            <div className="mt-10 max-w-2xl space-y-5 text-lg leading-relaxed text-muted">
+              {a.body.map((p, i) => (
+                <Reveal key={i} delay={0.1 + i * 0.05}>
+                  <p>{p}</p>
+                </Reveal>
+              ))}
+            </div>
+          </div>
+
+          <Reveal delay={0.15} className="lg:pt-2">
+            <figure className="group relative aspect-[4/5] overflow-hidden rounded-2xl border border-line bg-surface">
+              <Image
+                src={profile.photo}
+                alt={profile.name}
+                fill
+                sizes="(min-width: 1024px) 380px, 100vw"
+                className="object-cover transition-all duration-700 group-hover:scale-[1.03] group-hover:grayscale"
+              />
+              <figcaption className="absolute inset-x-3 bottom-3 flex items-center justify-between rounded-full border border-white/10 bg-black/60 px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-white/80 backdrop-blur">
+                <span>{profile.name}</span>
+                <span>{c.hero.location}</span>
+              </figcaption>
+            </figure>
+          </Reveal>
+        </div>
+
+        {/* Serviços numerados */}
+        <div className="mt-20 grid border-t border-line sm:grid-cols-2 lg:grid-cols-4">
+          {a.services.map(([title, desc], i) => (
+            <Reveal
+              key={title}
+              delay={i * 0.06}
+              className="group border-b border-line py-8 sm:px-6 sm:[&:nth-child(odd)]:border-r lg:border-r lg:last:border-r-0 lg:[&:first-child]:pl-0"
+            >
+              <span className="font-mono text-xs text-accent-text">0{i + 1}</span>
+              <h3 className="mt-4 font-display text-xl font-semibold transition-transform duration-300 group-hover:translate-x-1">
+                {title}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted">{desc}</p>
+            </Reveal>
+          ))}
+        </div>
+
+        {/* Números */}
+        <div className="grid gap-10 py-20 sm:grid-cols-3">
+          {a.stats.map(([n, suffix, label], i) => (
+            <Reveal key={label} delay={i * 0.08}>
+              <div className="font-display text-7xl font-semibold tracking-tight lg:text-8xl">
+                <CountUp to={n} suffix={suffix} />
+              </div>
+              <p className="mt-2 max-w-[14rem] text-sm text-muted">{label}</p>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+
+      <div className="border-y border-line py-6">
+        <Marquee items={marqueeTech} itemClassName="font-display text-3xl font-medium text-muted sm:text-4xl" />
       </div>
     </section>
   )
 }
 
 export default About
-

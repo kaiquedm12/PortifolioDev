@@ -1,47 +1,36 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { content } from '../data/content'
 
-const ThemeContext = createContext()
+const ThemeContext = createContext(null)
 
 export function ThemeProvider({ children }) {
-  const [isDarkMode, setIsDarkMode] = useState(false)
+  // Padrão: tema escuro e português. O script em _document aplica a classe
+  // antes da pintura, evitando o "flash" de tema errado.
+  const [isDarkMode, setIsDarkMode] = useState(true)
   const [language, setLanguage] = useState('pt')
   const [mounted, setMounted] = useState(false)
 
-  // Carregar preferências do localStorage
   useEffect(() => {
-    const savedDarkMode = localStorage.getItem('darkMode') === 'true'
-    const savedLanguage = localStorage.getItem('language') || 'pt'
-    
-    setIsDarkMode(savedDarkMode)
-    setLanguage(savedLanguage)
+    setIsDarkMode(localStorage.getItem('darkMode') !== 'false')
+    const savedLanguage = localStorage.getItem('language')
+    if (savedLanguage === 'en' || savedLanguage === 'pt') setLanguage(savedLanguage)
     setMounted(true)
   }, [])
 
-  // Aplicar modo escuro
   useEffect(() => {
     if (!mounted) return
-    
-    if (isDarkMode) {
-      document.documentElement.classList.add('dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-    }
-    localStorage.setItem('darkMode', isDarkMode)
+    document.documentElement.classList.toggle('dark', isDarkMode)
+    localStorage.setItem('darkMode', String(isDarkMode))
   }, [isDarkMode, mounted])
 
-  // Salvar idioma
   useEffect(() => {
     if (!mounted) return
+    document.documentElement.lang = language === 'pt' ? 'pt-BR' : 'en'
     localStorage.setItem('language', language)
   }, [language, mounted])
 
-  const toggleDarkMode = () => {
-    setIsDarkMode(!isDarkMode)
-  }
-
-  const toggleLanguage = () => {
-    setLanguage(language === 'pt' ? 'en' : 'pt')
-  }
+  const toggleDarkMode = useCallback(() => setIsDarkMode((d) => !d), [])
+  const toggleLanguage = useCallback(() => setLanguage((l) => (l === 'pt' ? 'en' : 'pt')), [])
 
   const value = {
     isDarkMode,
@@ -49,13 +38,10 @@ export function ThemeProvider({ children }) {
     language,
     toggleLanguage,
     mounted,
+    c: content[language],
   }
 
-  return (
-    <ThemeContext.Provider value={value}>
-      {children}
-    </ThemeContext.Provider>
-  )
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
 
 export function useTheme() {

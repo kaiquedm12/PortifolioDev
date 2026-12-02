@@ -1,219 +1,163 @@
-import { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X, Code2, Moon, Sun, Globe } from 'lucide-react'
-import Link from 'next/link'
-import { useRouter } from 'next/router'
+import { useEffect, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { Menu, X, Moon, Sun } from 'lucide-react'
 import { useTheme } from '../context/ThemeContext'
-import { t } from '../context/translations'
+import { profile, sections } from '../data/content'
+
+// Relógio ao vivo no horário de Brasília
+function useBrasiliaClock() {
+  const [time, setTime] = useState('--:--')
+  useEffect(() => {
+    const fmt = new Intl.DateTimeFormat('pt-BR', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'America/Sao_Paulo',
+    })
+    const update = () => setTime(fmt.format(new Date()))
+    update()
+    const id = setInterval(update, 15000)
+    return () => clearInterval(id)
+  }, [])
+  return time
+}
+
+// Descobre qual seção está visível (scroll-spy)
+function useActiveSection() {
+  const [active, setActive] = useState(0)
+  useEffect(() => {
+    const els = sections.map((s) => document.getElementById(s.id)).filter(Boolean)
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const idx = sections.findIndex((s) => s.id === entry.target.id)
+            if (idx >= 0) setActive(idx)
+          }
+        })
+      },
+      { rootMargin: '-45% 0px -50% 0px' }
+    )
+    els.forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
+  }, [])
+  return active
+}
 
 const Navbar = () => {
+  const { c, isDarkMode, toggleDarkMode, language, toggleLanguage } = useTheme()
+  const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const router = useRouter()
-  const { isDarkMode, toggleDarkMode, language, toggleLanguage, mounted } = useTheme()
+  const time = useBrasiliaClock()
+  const active = useActiveSection()
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 20)
-    }
-    window.addEventListener('scroll', handleScroll)
-    return () => window.removeEventListener('scroll', handleScroll)
+    const onScroll = () => setScrolled(window.scrollY > 10)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  const navItems = [
-    { name: t('inicio', language), href: '/' },
-    { name: t('sobre', language), href: '/sobre' },
-    { name: t('projetos', language), href: '/projetos' },
-    { name: t('contato', language), href: '/contato' },
+  const links = [
+    { href: '#about', label: c.nav.about, idx: 1 },
+    { href: '#projects', label: c.nav.projects, idx: 3 },
+    { href: '#stack', label: c.nav.stack, idx: 4 },
+    { href: '#languages', label: c.nav.languages, idx: 5 },
+    { href: '#contact', label: c.nav.contact, idx: 6 },
   ]
 
-  const isActive = (href) => {
-    if (href === '/') return router.pathname === '/'
-    return router.pathname.startsWith(href)
-  }
+  const iconBtn =
+    'grid h-9 w-9 place-items-center rounded-full border border-line text-muted transition-colors hover:border-fg hover:text-fg'
 
   return (
-    <motion.nav
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      transition={{ duration: 0.5 }}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-        isDarkMode
-          ? 'bg-slate-900/80 border-b border-slate-700/50 shadow-lg shadow-slate-900/50'
-          : 'bg-white/80 backdrop-blur-lg border-b border-slate-200/50 shadow-lg shadow-slate-200/50'
+    <header
+      className={`fixed inset-x-0 top-0 z-50 transition-all duration-300 ${
+        scrolled || open ? 'border-b border-line bg-bg/80 backdrop-blur-xl' : 'border-b border-transparent'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          {/* Logo */}
-          <Link href="/">
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.2 }}
-              className="flex items-center gap-2 cursor-pointer"
-            >
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center shadow-lg">
-                <Code2 size={20} className="text-white" />
-              </div>
-              <span className="text-xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">
-                Kaique Dev
-              </span>
-            </motion.div>
-          </Link>
+      <nav className="container-x flex h-16 items-center justify-between gap-6">
+        <a href="#home" className="font-display text-base font-semibold tracking-tight">
+          {profile.name}
+          <span className="text-accent-text">.</span>
+        </a>
 
-          {/* Desktop Menu */}
-          <div className={`hidden md:flex items-center space-x-2 ${isDarkMode ? 'text-white' : 'text-slate-700'}`}>
-            {navItems.map((item, index) => (
-              <Link key={item.href} href={item.href}>
-                <motion.div
-                  initial={{ opacity: 0, y: -20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.1 * index }}
-                  className={`relative px-4 py-2 rounded-lg font-medium transition-all duration-300 cursor-pointer ${
-                    isActive(item.href)
-                      ? 'text-blue-600'
-                      : isDarkMode
-                      ? 'text-slate-300 hover:text-blue-400'
-                      : 'text-slate-700 hover:text-blue-600'
-                  }`}
-                >
-                  {item.name}
-                  {isActive(item.href) && (
-                    <motion.div
-                      layoutId="activeSection"
-                      className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-blue-600 to-indigo-600"
-                      initial={false}
-                      transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                    />
-                  )}
-                </motion.div>
-              </Link>
-            ))}
+        <ul className="hidden items-center gap-1 lg:flex">
+          {links.map((l) => (
+            <li key={l.href}>
+              <a
+                href={l.href}
+                className={`rounded-full px-3 py-1.5 text-sm transition-colors ${
+                  active === l.idx ? 'text-fg' : 'text-muted hover:text-fg'
+                }`}
+              >
+                {active === l.idx && <span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-accent align-middle" />}
+                {l.label}
+              </a>
+            </li>
+          ))}
+        </ul>
 
-            {/* Botões de Tema e Idioma */}
-            {mounted && (
-              <>
-                <motion.button
-                  initial={{ opacity: 0, y: -20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.4 }}
-                  onClick={toggleDarkMode}
-                  className={`p-2.5 rounded-lg transition-all duration-300 ${
-                    isDarkMode
-                      ? 'bg-slate-800 hover:bg-slate-700 text-yellow-400'
-                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                  }`}
-                  title={isDarkMode ? 'Modo Claro' : 'Modo Escuro'}
-                >
-                  {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
-                </motion.button>
-
-                <motion.button
-                  initial={{ opacity: 0, y: -20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.5 }}
-                  onClick={toggleLanguage}
-                  className={`p-2.5 rounded-lg transition-all duration-300 font-bold flex items-center gap-1.5 text-sm ${
-                    isDarkMode
-                      ? 'bg-slate-800 hover:bg-slate-700 text-blue-400'
-                      : 'bg-slate-100 hover:bg-slate-200 text-blue-600'
-                  }`}
-                  title={language === 'pt' ? 'Switch to English' : 'Mudar para Português'}
-                >
-                  <Globe size={18} />
-                  {language === 'pt' ? 'PT' : 'EN'}
-                </motion.button>
-              </>
-            )}
+        <div className="flex items-center gap-2">
+          <div className="mr-2 hidden items-center gap-4 font-mono text-xs text-muted md:flex">
+            <span suppressHydrationWarning>{time} BRT</span>
+            <span className="h-3 w-px bg-line" />
+            <span>
+              <span className="text-fg">{String(active + 1).padStart(2, '0')}</span>/
+              {String(sections.length).padStart(2, '0')}
+              <span className="ml-2 hidden xl:inline">{c.nav.sectionNames[active]}</span>
+            </span>
           </div>
-
-          {/* Mobile Menu Button */}
-          <div className="md:hidden flex items-center gap-2">
-            {mounted && (
-              <>
-                <motion.button
-                  initial={{ opacity: 0, y: -20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  onClick={toggleDarkMode}
-                  className={`p-2 rounded-lg transition-all duration-300 ${
-                    isDarkMode
-                      ? 'bg-slate-800 text-yellow-400'
-                      : 'bg-slate-100 text-slate-700'
-                  }`}
-                >
-                  {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
-                </motion.button>
-
-                <motion.button
-                  initial={{ opacity: 0, y: -20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  onClick={toggleLanguage}
-                  className={`p-2 rounded-lg transition-all duration-300 font-bold text-xs ${
-                    isDarkMode
-                      ? 'bg-slate-800 text-blue-400'
-                      : 'bg-slate-100 text-blue-600'
-                  }`}
-                >
-                  {language === 'pt' ? 'EN' : 'PT'}
-                </motion.button>
-              </>
-            )}
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className={`p-2 rounded-lg transition-colors ${
-                isDarkMode
-                  ? 'text-blue-400 hover:bg-slate-800'
-                  : 'text-blue-600 hover:bg-blue-50'
-              }`}
-            >
-              {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Mobile Menu */}
-      <AnimatePresence>
-        {mobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.3 }}
-            className={`md:hidden border-t overflow-hidden ${
-              isDarkMode
-                ? 'bg-slate-900 border-slate-700'
-                : 'bg-white border-slate-200'
-            }`}
+          <button
+            onClick={toggleLanguage}
+            className={`${iconBtn} font-mono text-[11px] font-medium`}
+            aria-label={c.nav.lang}
+            title={c.nav.lang}
           >
-            <div className="px-4 py-4 space-y-2">
-              {navItems.map((item, index) => (
-                <Link key={item.href} href={item.href}>
-                  <motion.div
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.1 * index }}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className={`w-full text-left px-4 py-3 rounded-lg font-medium transition-all duration-300 cursor-pointer ${
-                      isActive(item.href)
-                        ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg'
-                        : isDarkMode
-                        ? 'text-slate-300 hover:bg-slate-800'
-                        : 'text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    {item.name}
-                  </motion.div>
-                </Link>
-              ))}
-            </div>
-          </motion.div>
+            {language === 'pt' ? 'EN' : 'PT'}
+          </button>
+          <button
+            onClick={toggleDarkMode}
+            className={iconBtn}
+            aria-label={isDarkMode ? c.nav.themeLight : c.nav.themeDark}
+            title={isDarkMode ? c.nav.themeLight : c.nav.themeDark}
+          >
+            {isDarkMode ? <Sun size={15} /> : <Moon size={15} />}
+          </button>
+          <button
+            onClick={() => setOpen((o) => !o)}
+            className={`${iconBtn} lg:hidden`}
+            aria-label={c.nav.menu}
+            aria-expanded={open}
+          >
+            {open ? <X size={16} /> : <Menu size={16} />}
+          </button>
+        </div>
+      </nav>
+
+      <AnimatePresence>
+        {open && (
+          <motion.ul
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="container-x overflow-hidden lg:hidden"
+          >
+            {links.map((l, i) => (
+              <li key={l.href} className="border-t border-line first:border-t-0">
+                <a
+                  href={l.href}
+                  onClick={() => setOpen(false)}
+                  className="flex items-baseline gap-4 py-4 font-display text-2xl"
+                >
+                  <span className="font-mono text-xs text-accent-text">0{i + 1}</span>
+                  {l.label}
+                </a>
+              </li>
+            ))}
+          </motion.ul>
         )}
       </AnimatePresence>
-    </motion.nav>
+    </header>
   )
 }
 
 export default Navbar
-
